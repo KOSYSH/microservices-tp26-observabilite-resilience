@@ -1,0 +1,7 @@
+spring:
+  datasource:
+    url: jdbc:mariadb://mariadb:3306/bookdb
+    username: bookuser
+    password: ${DB_PASSWORD}
+pricing:
+  base-url: http://pricing-service:8082

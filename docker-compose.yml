@@ -1,0 +1,63 @@
+x-book-service: &book
+  image: localhost/microtp26-book:1.0
+  environment:
+    SPRING_PROFILES_ACTIVE: docker
+    DB_PASSWORD: ${DB_PASSWORD:?Renseigner DB_PASSWORD}
+    JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+  depends_on:
+    mariadb:
+      condition: service_healthy
+    pricing-service:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/actuator/health"]
+    interval: 4s
+    timeout: 3s
+    retries: 20
+
+services:
+  mariadb:
+    image: docker.io/library/mariadb:11.8
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: bookdb
+      MARIADB_USER: bookuser
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Renseigner DB_PASSWORD}
+    ports:
+      - "127.0.0.1:${MARIADB_HOST_PORT:-3306}:3306"
+    volumes:
+      - book-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  pricing-service:
+    build: ./pricing-service
+    ports:
+      - "127.0.0.1:8082:8082"
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8082/actuator/health"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  book-service-1:
+    <<: *book
+    build: ./book-service
+    hostname: book-service-1
+    ports:
+      - "127.0.0.1:8081:8081"
+  book-service-2:
+    <<: *book
+    hostname: book-service-2
+    ports:
+      - "127.0.0.1:8083:8081"
+  book-service-3:
+    <<: *book
+    hostname: book-service-3
+    ports:
+      - "127.0.0.1:8084:8081"
+volumes:
+  book-data:

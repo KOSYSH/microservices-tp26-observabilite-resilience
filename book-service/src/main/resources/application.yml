@@ -1,0 +1,38 @@
+server:
+  port: 8081
+pricing:
+  base-url: http://127.0.0.1:8082
+spring:
+  profiles:
+    default: dev
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+resilience4j:
+  retry:
+    retry-aspect-order: 2
+    instances:
+      pricing:
+        max-attempts: 3
+        wait-duration: 300ms
+  circuitbreaker:
+    circuit-breaker-aspect-order: 1
+    instances:
+      pricing:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 2
